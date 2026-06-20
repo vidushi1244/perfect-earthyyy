@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>EARTH SIMULATOR — REALITY MODE 🌍</title>
+
+<style>
+body{
+  margin:0;
+  overflow:hidden;
+  background:black;
+  font-family:Arial;
+  color:white;
+}
+
+/* HUD */
+#hud{
+  position:fixed;
+  top:15px;
+  left:15px;
+  z-index:10;
+  background:rgba(255,255,255,0.06);
+  padding:12px;
+  border-radius:12px;
+  backdrop-filter:blur(10px);
+}
+
+button{
+  display:block;
+  margin-top:8px;
+  padding:10px;
+  border:none;
+  border-radius:10px;
+  cursor:pointer;
+  background:rgba(255,255,255,0.1);
+  color:white;
+}
+
+/* TIMELINE */
+#timeline{
+  position:fixed;
+  bottom:15px;
+  left:50%;
+  transform:translateX(-50%);
+  display:flex;
+  gap:10px;
+  z-index:10;
+}
+
+.tab{
+  padding:8px 12px;
+  border-radius:10px;
+  background:rgba(255,255,255,0.1);
+  cursor:pointer;
+  font-size:12px;
+}
+
+/* LABEL */
+#label{
+  position:fixed;
+  top:15px;
+  right:15px;
+  max-width:300px;
+  background:rgba(0,0,0,0.4);
+  padding:12px;
+  border-radius:12px;
+  backdrop-filter:blur(10px);
+}
+
+canvas{ display:block; }
+
+</style>
+</head>
+
+<body>
+
+<div id="hud">
+<strong>🌍 EARTH SIM</strong>
+<button onclick="resetView()">Reset View</button>
+</div>
+
+<div id="label">
+<h3 id="title">Earth</h3>
+<p id="desc">Drag to rotate • Scroll to zoom</p>
+</div>
+
+<div id="timeline">
+<div class="tab" onclick="setEra(0)">Formation</div>
+<div class="tab" onclick="setEra(1)">Molten</div>
+<div class="tab" onclick="setEra(2)">Oceans</div>
+<div class="tab" onclick="setEra(3)">Life</div>
+<div class="tab" onclick="setEra(4)">Dinosaurs</div>
+<div class="tab" onclick="setEra(5)">Humans</div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.161.0/build/three.min.js"></script>
+
+<script>
+
+/* SCENE */
+const scene=new THREE.Scene();
+const camera=new THREE.PerspectiveCamera(75,innerWidth/innerHeight,0.1,1000);
+
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setSize(innerWidth,innerHeight);
+document.body.appendChild(renderer.domElement);
+
+/* EARTH */
+const geo=new THREE.SphereGeometry(1,64,64);
+
+const tex=new THREE.TextureLoader().load(
+"https://threejs.org/examples/textures/land_ocean_ice_cloud_2048.jpg"
+);
+
+const mat=new THREE.MeshStandardMaterial({map:tex});
+const earth=new THREE.Mesh(geo,mat);
+scene.add(earth);
+
+/* LIGHT */
+const light=new THREE.PointLight(0xffffff,1.5);
+light.position.set(5,3,5);
+scene.add(light);
+
+scene.add(new THREE.AmbientLight(0x333333));
+
+camera.position.z=2.5;
+
+/* STARS */
+function addStars(){
+  const g=new THREE.BufferGeometry();
+  let p=[];
+
+  for(let i=0;i<2000;i++){
+    p.push((Math.random()-0.5)*200);
+    p.push((Math.random()-0.5)*200);
+    p.push((Math.random()-0.5)*200);
+  }
+
+  g.setAttribute("position",new THREE.Float32BufferAttribute(p,3));
+
+  const m=new THREE.PointsMaterial({color:0xffffff,size:0.5});
+  const stars=new THREE.Points(g,m);
+  scene.add(stars);
+}
+addStars();
+
+/* CONTROLS */
+let isDown=false;
+let prev={x:0,y:0};
+
+window.addEventListener("mousedown",e=>{isDown=true});
+window.addEventListener("mouseup",e=>{isDown=false});
+
+window.addEventListener("mousemove",e=>{
+  if(isDown){
+    earth.rotation.y += (e.clientX-prev.x)*0.005;
+    earth.rotation.x += (e.clientY-prev.y)*0.005;
+  }
+  prev={x:e.clientX,y:e.clientY};
+});
+
+window.addEventListener("wheel",e=>{
+  camera.position.z += e.deltaY*0.001;
+  camera.position.z=Math.max(1.5,Math.min(5,camera.position.z));
+});
+
+/* MOBILE TOUCH */
+window.addEventListener("touchmove",e=>{
+  let t=e.touches[0];
+  earth.rotation.y += t.clientX*0.0005;
+  earth.rotation.x += t.clientY*0.0005;
+});
+
+/* ERAS */
+const eras=[
+{
+  t:"Earth Formation",
+  d:"4.5 billion years ago — dust collapses into planet."
+},
+{
+  t:"Molten Earth",
+  d:"Surface is lava oceans and volcanic chaos."
+},
+{
+  t:"Oceans Form",
+  d:"Water stabilizes, atmosphere begins to form."
+},
+{
+  t:"First Life",
+  d:"Microbial life changes Earth's chemistry."
+},
+{
+  t:"Dinosaurs Era",
+  d:"Massive reptiles dominate for millions of years."
+},
+{
+  t:"Human Civilization",
+  d:"Technology, cities, science, culture emerge."
+}
+];
+
+function setEra(i){
+  document.getElementById("title").innerText=eras[i].t;
+  document.getElementById("desc").innerText=eras[i].d;
+
+  earth.rotation.set(i*0.5,i*0.8,0);
+}
+
+/* RESET */
+function resetView(){
+  earth.rotation.set(0,0,0);
+  camera.position.z=2.5;
+}
+
+/* LOOP */
+function animate(){
+  requestAnimationFrame(animate);
+  earth.rotation.y += 0.001;
+  renderer.render(scene,camera);
+}
+animate();
+
+/* RESIZE */
+window.addEventListener("resize",()=>{
+  camera.aspect=innerWidth/innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth,innerHeight);
+});
+
+</script>
+
+</body>
+</html>
