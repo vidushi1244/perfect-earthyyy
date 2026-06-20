@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Earth Working Fix 🌍</title>
+<style>
+body { margin:0; overflow:hidden; background:black; }
+#ui{
+  position:fixed;
+  top:10px;
+  left:10px;
+  color:white;
+  font-family:Arial;
+  z-index:10;
+}
+</style>
+</head>
+
+<body>
+
+<div id="ui">🌍 Drag to rotate | Scroll to zoom</div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.161.0/build/three.min.js"></script>
+
+<script>
+/* SCENE */
+const scene = new THREE.Scene();
+
+/* CAMERA */
+const camera = new THREE.PerspectiveCamera(
+  75,
+  window.innerWidth/window.innerHeight,
+  0.1,
+  1000
+);
+camera.position.z = 2.5;
+
+/* RENDERER */
+const renderer = new THREE.WebGLRenderer({antialias:true});
+renderer.setSize(window.innerWidth, window.innerHeight);
+document.body.appendChild(renderer.domElement);
+
+/* LIGHTS (IMPORTANT FIX) */
+const light = new THREE.DirectionalLight(0xffffff, 1);
+light.position.set(5,3,5);
+scene.add(light);
+
+scene.add(new THREE.AmbientLight(0x333333));
+
+/* EARTH */
+const geometry = new THREE.SphereGeometry(1, 64, 64);
+
+const texture = new THREE.TextureLoader().load(
+  "https://threejs.org/examples/textures/land_ocean_ice_cloud_2048.jpg"
+);
+
+const material = new THREE.MeshStandardMaterial({
+  map: texture
+});
+
+const earth = new THREE.Mesh(geometry, material);
+scene.add(earth);
+
+/* CONTROLS */
+let isDragging = false;
+let prevX = 0;
+let prevY = 0;
+
+window.addEventListener("mousedown",()=> isDragging=true);
+window.addEventListener("mouseup",()=> isDragging=false);
+
+window.addEventListener("mousemove",(e)=>{
+  if(isDragging){
+    earth.rotation.y += (e.clientX - prevX)*0.005;
+    earth.rotation.x += (e.clientY - prevY)*0.005;
+  }
+  prevX = e.clientX;
+  prevY = e.clientY;
+});
+
+/* ZOOM */
+window.addEventListener("wheel",(e)=>{
+  camera.position.z += e.deltaY * 0.001;
+  camera.position.z = Math.max(1.5, Math.min(5, camera.position.z));
+});
+
+/* RESIZE FIX */
+window.addEventListener("resize",()=>{
+  camera.aspect = window.innerWidth/window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+
+/* ANIMATE */
+function animate(){
+  requestAnimationFrame(animate);
+  earth.rotation.y += 0.001;
+  renderer.render(scene,camera);
+}
+animate();
+
+</script>
+
+</body>
+</html>
